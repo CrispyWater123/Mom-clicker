@@ -1,1 +1,487 @@
 
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HIDDEN BUTTON</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 18px;
+    background: #101322;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    color: #a78bfa;
+    letter-spacing: 2px;
+}
+
+.subtitle { color: #9298ad; }
+
+.stats {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 22px auto;
+}
+
+.stat {
+    background: #20263c;
+    padding: 12px;
+    border-radius: 12px;
+    min-width: 105px;
+}
+
+.stat small {
+    display: block;
+    color: #9ca3b8;
+    margin-bottom: 5px;
+}
+
+.stat strong { font-size: 18px; }
+
+#game {
+    position: relative;
+    width: 100%;
+    max-width: 650px;
+    height: 360px;
+    margin: auto;
+    background: #1a2035;
+    border: 2px solid #343c5b;
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.target {
+    position: absolute;
+    min-width: 48px;
+    padding: 11px 12px;
+    border: none;
+    border-radius: 10px;
+    background: #8b5cf6;
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #6035b5;
+    white-space: nowrap;
+}
+
+.golden {
+    background: #fbbf24;
+    color: #422006;
+    box-shadow: 0 4px 0 #b7791f;
+}
+
+.hidden {
+    background: #34d399;
+    color: #052e25;
+    box-shadow: 0 4px 0 #047857;
+    animation: glow .6s infinite alternate;
+}
+
+.target:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+@keyframes glow {
+    to { filter: brightness(1.6); }
+}
+
+#message {
+    color: #a5b4fc;
+    min-height: 24px;
+    margin: 15px;
+}
+
+.shop {
+    max-width: 650px;
+    margin: 25px auto;
+    padding: 18px;
+    background: #20263c;
+    border-radius: 16px;
+    text-align: left;
+}
+
+.shop h2 { text-align: center; }
+
+.upgrade {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 0;
+    border-bottom: 1px solid #39415c;
+}
+
+.upgrade:last-child { border-bottom: none; }
+
+.upgrade small { color: #a0a7bc; }
+
+.upgrade button {
+    border: none;
+    background: #7c5ce7;
+    color: white;
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-weight: bold;
+    cursor: pointer;
+    min-width: 115px;
+}
+
+.upgrade button:disabled {
+    background: #454b60;
+    color: #a0a7bc;
+    cursor: not-allowed;
+}
+
+.level {
+    color: #a78bfa;
+    font-size: 12px;
+}
+
+#ending {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: #101322;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 20px;
+}
+
+#ending h1 {
+    font-size: clamp(30px, 7vw, 52px);
+    color: #fbbf24;
+}
+
+#ending p {
+    font-size: 23px;
+    line-height: 1.7;
+}
+
+#ending button {
+    padding: 13px 25px;
+    border: none;
+    border-radius: 10px;
+    background: #8b5cf6;
+    color: white;
+    font-size: 17px;
+    cursor: pointer;
+}
+
+.confetti {
+    position: fixed;
+    top: -20px;
+    width: 10px;
+    height: 14px;
+    animation: fall 3s linear forwards;
+    z-index: 11;
+}
+
+@keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 HIDDEN BUTTON</h1>
+<p class="subtitle">버튼을 클릭하고 히든 버튼을 찾아라!</p>
+
+<div class="stats">
+    <div class="stat">
+        <small>💰 코인</small>
+        <strong id="coins">0</strong>
+    </div>
+    <div class="stat">
+        <small>👆 클릭</small>
+        <strong id="clicks">0</strong>
+    </div>
+    <div class="stat">
+        <small>🍀 실제 히든 확률</small>
+        <strong id="chance">0.001%</strong>
+    </div>
+    <div class="stat">
+        <small>🔵 버튼 개수</small>
+        <strong id="buttonCount">1</strong>
+    </div>
+</div>
+
+<div id="game"></div>
+<p id="message">버튼을 찾아서 클릭하세요!</p>
+
+<div class="shop">
+    <h2>🛒 무한 업그레이드 상점</h2>
+
+    <div class="upgrade">
+        <div>
+            <b>🍀 행운 업그레이드</b><br>
+            <small>히든 확률 +0.001% / 레벨</small><br>
+            <span class="level" id="luckLevel">LEVEL 0</span>
+        </div>
+        <button id="luckBuy" onclick="buyUpgrade('luck')">25 코인</button>
+    </div>
+
+    <div class="upgrade">
+        <div>
+            <b>💰 코인 부스트</b><br>
+            <small>클릭당 코인 +1 / 레벨</small><br>
+            <span class="level" id="coinLevel">LEVEL 0</span>
+        </div>
+        <button id="coinBuy" onclick="buyUpgrade('coin')">30 코인</button>
+    </div>
+
+    <div class="upgrade">
+        <div>
+            <b>🔵 멀티 버튼</b><br>
+            <small>버튼 +1개 / 히든 확률 감소</small><br>
+            <span class="level" id="multiLevel">LEVEL 0</span>
+        </div>
+        <button id="multiBuy" onclick="buyUpgrade('multi')">80 코인</button>
+    </div>
+</div>
+
+<div id="ending">
+    <h1>🎉 YOU FOUND IT!</h1>
+    <p>
+        엄마!!<br>
+        이거 랑이가 직접 만들었어!!
+    </p>
+    <button onclick="location.reload()">다시 시작하기</button>
+</div>
+
+<script>
+let coins = 0;
+let clicks = 0;
+
+let luckLevel = 0;
+let coinLevel = 0;
+let multiLevel = 0;
+
+let buttonCount = 1;
+let finished = false;
+let hiddenButton = null;
+
+let buttons = [];
+
+const game = document.getElementById("game");
+
+// 업그레이드 가격
+function getPrice(type) {
+    if (type === "luck") return Math.floor(25 * Math.pow(1.45, luckLevel));
+    if (type === "coin") return Math.floor(30 * Math.pow(1.5, coinLevel));
+    if (type === "multi") return Math.floor(80 * Math.pow(1.55, multiLevel));
+}
+
+// 실제 히든 확률
+function getChance() {
+    const baseChance = 0.001 + luckLevel * 0.001;
+    return Math.min(100, baseChance / buttonCount);
+}
+
+function formatNumber(num) {
+    if (num >= 1e12) return num.toExponential(2);
+    return Math.floor(num).toLocaleString("ko-KR");
+}
+
+function updateUI() {
+    document.getElementById("coins").textContent = formatNumber(coins);
+    document.getElementById("clicks").textContent = formatNumber(clicks);
+    document.getElementById("buttonCount").textContent = formatNumber(buttonCount);
+
+    document.getElementById("chance").textContent =
+        getChance().toFixed(6).replace(/0+$/, "").replace(/\.$/, "") + "%";
+
+    document.getElementById("luckLevel").textContent =
+        "LEVEL " + formatNumber(luckLevel);
+
+    document.getElementById("coinLevel").textContent =
+        "LEVEL " + formatNumber(coinLevel);
+
+    document.getElementById("multiLevel").textContent =
+        "LEVEL " + formatNumber(multiLevel);
+
+    document.getElementById("luckBuy").textContent =
+        formatNumber(getPrice("luck")) + " 코인";
+
+    document.getElementById("coinBuy").textContent =
+        formatNumber(getPrice("coin")) + " 코인";
+
+    document.getElementById("multiBuy").textContent =
+        formatNumber(getPrice("multi")) + " 코인";
+
+    document.getElementById("luckBuy").disabled =
+        coins < getPrice("luck");
+
+    document.getElementById("coinBuy").disabled =
+        coins < getPrice("coin");
+
+    document.getElementById("multiBuy").disabled =
+        coins < getPrice("multi");
+}
+
+// 버튼 랜덤 위치
+function randomPosition(button) {
+    const maxX = Math.max(0, game.clientWidth - button.offsetWidth);
+    const maxY = Math.max(0, game.clientHeight - button.offsetHeight);
+
+    button.style.left = Math.random() * maxX + "px";
+    button.style.top = Math.random() * maxY + "px";
+}
+
+// 버튼 생성
+function createButton() {
+    const button = document.createElement("button");
+
+    button.className = "target";
+    button.textContent = "CLICK ME!";
+    button.onclick = () => clickTarget(button);
+
+    game.appendChild(button);
+    buttons.push(button);
+
+    requestAnimationFrame(() => randomPosition(button));
+}
+
+// 버튼 클릭
+function clickTarget(button) {
+    if (finished || button.disabled) return;
+
+    // 히든 버튼을 누르면 엔딩
+    if (button === hiddenButton) {
+        showEnding();
+        return;
+    }
+
+    if (hiddenButton) return;
+
+    clicks++;
+
+    // 기본 코인 + 코인 업그레이드
+    let reward = 1 + coinLevel;
+
+    // 황금 버튼 보너스
+    if (button.classList.contains("golden")) {
+        reward += 10 * (1 + coinLevel);
+        document.getElementById("message").textContent =
+            "🌟 황금 버튼! 엄청난 코인 획득!";
+    } else {
+        document.getElementById("message").textContent =
+            "좋아! 계속 찾아봐!";
+    }
+
+    coins += reward;
+
+    // 히든 등장 판정
+    if (Math.random() * 100 < getChance()) {
+        hiddenButton = button;
+
+        button.className = "target hidden";
+        button.textContent = "🌟 HIDDEN!";
+
+        buttons.forEach(b => {
+            if (b !== hiddenButton) b.disabled = true;
+        });
+
+        document.getElementById("message").textContent =
+            "✨ 히든 버튼 등장!! 저걸 눌러봐!";
+    } else {
+        // 황금 버튼 등장 확률 5%
+        if (Math.random() < 0.05) {
+            button.className = "target golden";
+            button.textContent = "🌟 GOLDEN!";
+        } else {
+            button.className = "target";
+            button.textContent = "CLICK ME!";
+        }
+
+        randomPosition(button);
+    }
+
+    updateUI();
+}
+
+// 업그레이드 구매
+function buyUpgrade(type) {
+    if (finished) return;
+
+    const price = getPrice(type);
+    if (coins < price) return;
+
+    coins -= price;
+
+    if (type === "luck") {
+        luckLevel++;
+        document.getElementById("message").textContent =
+            "🍀 행운 레벨 상승!";
+    }
+
+    if (type === "coin") {
+        coinLevel++;
+        document.getElementById("message").textContent =
+            "💰 코인 획득량 증가!";
+    }
+
+    if (type === "multi") {
+        multiLevel++;
+        buttonCount++;
+
+        createButton();
+
+        document.getElementById("message").textContent =
+            "🔵 버튼이 하나 더 생겼다!";
+    }
+
+    updateUI();
+}
+
+// 엔딩
+function showEnding() {
+    finished = true;
+
+    document.getElementById("ending").style.display = "flex";
+
+    for (let i = 0; i < 80; i++) {
+        const piece = document.createElement("div");
+
+        piece.className = "confetti";
+        piece.style.left = Math.random() * 100 + "vw";
+
+        piece.style.background = [
+            "#fbbf24",
+            "#a78bfa",
+            "#34d399",
+            "#f472b6"
+        ][Math.floor(Math.random() * 4)];
+
+        piece.style.animationDelay = Math.random() * 2 + "s";
+
+        document.body.appendChild(piece);
+    }
+}
+
+window.addEventListener("resize", () => {
+    buttons.forEach(button => randomPosition(button));
+});
+
+createButton();
+updateUI();
+</script>
+
+</body>
+</html>
+
+HTML
